@@ -106,15 +106,3 @@ td{white-space:pre-wrap;overflow-wrap:anywhere;min-width:120px;max-width:300px}
 .data-selection label{font-weight:650}
 .data-selection p{font-size:12px;color:var(--muted)}
 #selection-info{margin:0 0 12px}
-
-.drive-setup{background:white;border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:12px}
-.drive-setup summary{cursor:pointer;font-weight:650}
-.drive-setup p{font-size:12px;line-height:1.5;color:var(--muted);margin:10px 0}
-.drive-setup a{color:var(--teal-dark)}
-#drive-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
-#drive-form label{display:grid;gap:5px;flex:1 1 210px;font-size:12px}
-#drive-form input{width:100%;border:1px solid #cfd9e4;border-radius:6px;padding:9px;font:inherit}
-.drive-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
-#drive-state{font-size:12px;color:var(--muted)}
-.export-controls{flex-wrap:wrap;justify-content:flex-end}
-@media(max-width:600px){.sheet-toolbar{flex-wrap:wrap}.export-controls{width:100%;justify-content:flex-start}}

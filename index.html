@@ -7,8 +7,6 @@
 <title>Lab Data Sheet</title>
 <link rel="stylesheet" href="./styles.css">
 <script src="./data.js" defer></script>
-<script src="./drive-config.js" defer></script>
-<script src="./drive.js" defer></script>
 <script src="./app.js" defer></script>
 </head>
 <body>
@@ -26,7 +24,7 @@
       <p id="no-files">Imported files appear here.</p>
       <ul id="file-list" class="file-list"></ul>
     </div>
-    <footer class="sidebar-footer"><span data-icon="shield" aria-hidden="true"></span> Local processing · Drive optional</footer>
+    <footer class="sidebar-footer"><span data-icon="shield" aria-hidden="true"></span> Files stay in your browser</footer>
   </aside>
   <main>
     <header class="topbar">
@@ -48,21 +46,6 @@
           <button type="button" class="outline" id="browse-folder"><span data-icon="folder" aria-hidden="true"></span> Import folder</button>
         </div>
       </div>
-      <details class="drive-setup" id="drive-setup">
-        <summary>Google Drive setup</summary>
-        <p>Configure your Google Cloud project using <a href="./GOOGLE_DRIVE_SETUP.md" target="_blank" rel="noopener">the setup guide</a>. These public app identifiers can be saved for this browser or set in drive-config.js.</p>
-        <form id="drive-form">
-          <label>Web OAuth client ID<input id="drive-client" required autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
-          <label>API key<input id="drive-key" required autocomplete="off"></label>
-          <label>Project number<input id="drive-project" required inputmode="numeric" pattern="[0-9]+"></label>
-          <button class="outline" type="submit">Save setup</button>
-        </form>
-      </details>
-      <div class="drive-actions">
-        <button class="outline" id="drive-import" type="button" disabled>Import from Drive</button>
-        <button class="quiet" id="drive-disconnect" type="button" disabled>Disconnect Google</button>
-        <span id="drive-state" role="status">Google Drive needs setup.</span>
-      </div>
       <div id="status" class="status" role="status" aria-live="polite" hidden></div>
       <details id="metadata" class="metadata" hidden><summary>File metadata</summary><pre id="metadata-text"></pre></details>
       <div class="data-selection" id="data-selection" hidden>
@@ -81,7 +64,6 @@
           <div class="export-controls">
             <label for="format" class="sr-only">Export format</label>
             <select id="format"><option value="csv">CSV</option><option value="xlsx">XLSX</option><option value="tsv">TSV</option></select>
-            <button class="outline" id="drive-export" type="button" disabled>Save to Drive</button>
             <button class="outline" id="export" type="button" disabled><span data-icon="download" aria-hidden="true"></span> Export</button>
           </div>
         </div>

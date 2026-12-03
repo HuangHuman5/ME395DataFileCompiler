@@ -38,8 +38,6 @@ let workspacePage = location.hash === '#data-options' ? 'data-options' : 'combin
 let sheet = {headers: [], rows: []};
 let page = 0;
 let imports = Promise.resolve();
-let driveReady = false;
-let driveBusy = false;
 
 function plural(count, word) {
   return number.format(count) + ' ' + word + (count === 1 ? '' : 's');
@@ -191,7 +189,6 @@ function renderGrid() {
   byId('prev').disabled = page === 0;
   byId('next').disabled = end >= rows.length;
   byId('export').disabled = !rows.length;
-  updateDriveButtons();
 }
 
 function queueImport(collect) {
@@ -221,7 +218,6 @@ function queueImport(collect) {
     if (!summary.length) summary.push('No files found.');
     report([summary.join(' '), ...errors].join('\n'), errors.length > 0);
   });
-  return imports;
 }
 
 for (const id of ['import', 'browse', 'side-import']) byId(id).addEventListener('click', () => picker.click());
@@ -353,142 +349,27 @@ byId('demo').addEventListener('click', () => {
   report('Loaded 2 demo runs with 60 simulated rows.');
 });
 
-function exportFile() {
+byId('export').addEventListener('click', () => {
   const type = format.value;
   const {headers, rows} = sheet;
-  if (!rows.length) throw new Error('Import data to export first.');
-  const blob = type === 'xlsx'
-    ? SheetData.xlsx(headers, rows, !selected)
-    : new Blob([SheetData.delimited(headers, rows, type === 'tsv' ? '\t' : ',')],
-      {type: type === 'tsv' ? 'text/tab-separated-values;charset=utf-8' : 'text/csv;charset=utf-8'});
-  const base = selected ? selected.name.split('/').at(-1).replace(/[\\:*?"<>|\u0000-\u001f]/g, '_')
-    : workspacePage === 'data-options' ? 'selected-data-' + byId('data-kind').value : 'combined-data';
-  return {blob, name: base + '.' + type, rows: rows.length, type};
-}
-
-byId('export').addEventListener('click', () => {
   try {
-    const file = exportFile();
-    const url = URL.createObjectURL(file.blob);
+    const blob = type === 'xlsx'
+      ? SheetData.xlsx(headers, rows, !selected)
+      : new Blob([SheetData.delimited(headers, rows, type === 'tsv' ? '\t' : ',')],
+        {type: type === 'tsv' ? 'text/tab-separated-values;charset=utf-8' : 'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
+    const base = selected ? selected.name.split('/').at(-1).replace(/[\\:*?"<>|\u0000-\u001f]/g, '_') : workspacePage === 'data-options' ? 'selected-data-' + byId('data-kind').value : 'combined-data';
     link.href = url;
-    link.download = file.name;
+    link.download = base + '.' + type;
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    report('Exported ' + plural(file.rows, 'row') + ' as ' + file.type.toUpperCase() + '.');
+    report('Exported ' + plural(rows.length, 'row') + ' as ' + type.toUpperCase() + '.');
   } catch (error) {
     report(error.message, true);
   }
 });
-
-function updateDriveButtons() {
-  byId('drive-import').disabled = !driveReady || driveBusy;
-  byId('drive-export').disabled = !driveReady || driveBusy || !sheet.rows.length;
-  byId('drive-disconnect').disabled = !driveReady || driveBusy;
-  byId('drive-form').querySelector('button').disabled = driveBusy;
-}
-
-async function configureDrive(value, save = false) {
-  driveReady = false;
-  driveBusy = true;
-  updateDriveButtons();
-  byId('drive-state').textContent = 'Loading Google services…';
-  try {
-    await DriveFiles.configure(value);
-    if (save) {
-      try { localStorage.setItem('lab-data-drive-config', JSON.stringify(value)); }
-      catch { report('Drive is ready for this session. Browser settings could not be saved.'); }
-    }
-    driveReady = true;
-    byId('drive-state').textContent = 'Ready. Choose an action to connect your Google account.';
-    byId('drive-setup').open = false;
-  } catch (error) {
-    byId('drive-state').textContent = error.message;
-    byId('drive-setup').open = true;
-  } finally {
-    driveBusy = false;
-    updateDriveButtons();
-  }
-}
-
-byId('drive-form').addEventListener('submit', event => {
-  event.preventDefault();
-  configureDrive({
-    clientId: byId('drive-client').value.trim(),
-    apiKey: byId('drive-key').value.trim(),
-    projectNumber: byId('drive-project').value.trim()
-  }, true);
-});
-
-async function driveAction(action) {
-  if (driveBusy || !driveReady) return;
-  driveBusy = true;
-  updateDriveButtons();
-  byId('drive-state').textContent = 'Connecting to Google…';
-  try {
-    await DriveFiles.authorize();
-    byId('drive-state').textContent = 'Connected to Google Drive.';
-    await action();
-  } catch (error) {
-    report(error.message, true);
-    byId('drive-state').textContent = 'Google Drive action did not complete.';
-  } finally {
-    driveBusy = false;
-    updateDriveButtons();
-  }
-}
-
-byId('drive-import').addEventListener('click', () => driveAction(async () => {
-  const documents = await DriveFiles.pick();
-  if (!documents.length) return;
-  await queueImport(async errors => {
-    const incoming = [];
-    for (const document of documents) {
-      try {
-        const file = await DriveFiles.download(document);
-        incoming.push({file, path: file.name});
-      } catch (error) {
-        errors.push(document.name + ' — ' + error.message);
-      }
-    }
-    return incoming;
-  });
-}));
-
-byId('drive-export').addEventListener('click', () => {
-  let file;
-  try { file = exportFile(); }
-  catch (error) { report(error.message, true); return; }
-  driveAction(async () => {
-    report('Saving ' + file.name + ' to My Drive…');
-    const saved = await DriveFiles.upload(file.name, file.blob);
-    report('Saved ' + file.name + ' to My Drive.');
-    if (saved.webViewLink) {
-      const url = new URL(saved.webViewLink);
-      if (url.protocol === 'https:' && ['drive.google.com', 'docs.google.com'].includes(url.hostname)) {
-        const link = document.createElement('a');
-        link.href = url.href;
-        link.textContent = ' Open saved file';
-        link.target = '_blank';
-        link.rel = 'noopener';
-        byId('status').append(link);
-      }
-    }
-  });
-});
-
-byId('drive-disconnect').addEventListener('click', () => {
-  DriveFiles.disconnect();
-  byId('drive-state').textContent = 'Disconnected. Choose an action to reconnect.';
-});
-
-let driveConfig = window.LAB_DRIVE_CONFIG ?? {};
-try { driveConfig = JSON.parse(localStorage.getItem('lab-data-drive-config')) || driveConfig; } catch {}
-byId('drive-client').value = driveConfig.clientId ?? '';
-byId('drive-key').value = driveConfig.apiKey ?? '';
-byId('drive-project').value = driveConfig.projectNumber ?? '';
-if (driveConfig.clientId && driveConfig.apiKey && driveConfig.projectNumber) configureDrive(driveConfig);
 
 select(null);
