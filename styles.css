@@ -109,6 +109,6 @@ td{white-space:pre-wrap;overflow-wrap:anywhere;min-width:120px;max-width:300px}
 
 .topbar-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px}
 .export-counter{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);white-space:nowrap}
-.export-counter a{display:flex;align-items:center;border-radius:3px}
+#export-counter-display{display:flex;align-items:center;border-radius:3px}
 .export-counter img{display:block;max-width:100%;height:20px}
 @media(max-width:600px){.topbar{height:auto;min-height:64px;padding-block:9px;flex-wrap:wrap}.topbar-actions{gap:9px}}

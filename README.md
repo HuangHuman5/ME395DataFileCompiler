@@ -54,10 +54,12 @@ and /repo/index.html uses the same counter. Query strings and page navigation
 hashes do not change the identifier. A different domain or directory starts
 a different counter.
 
-On a fresh page, click View total to see the stored shared count. After an
-export, the numeric badge appears and updates for each additional exported
-file. Loading the badge only after exports prevents it from counting visits.
-Rapid exports are queued so each download triggers one badge request.
+The shared total appears directly in the top bar after the first export on
+that page and updates after each additional exported file. The counter is a
+display without a link or new-tab action. On a fresh page, a message explains
+that the total will appear after an export. Loading the badge only after
+exports prevents it from counting page openings. Rapid exports are queued so
+each download triggers one badge request.
 
 Tracking starts when this version is published. Previous exports cannot be
 recovered. Local file previews and localhost development skip counting.

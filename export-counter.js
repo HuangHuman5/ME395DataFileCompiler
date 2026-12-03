@@ -6,7 +6,7 @@
   tracker.dataset.started = 'true';
 
   const status = document.getElementById('export-counter-status');
-  const link = document.getElementById('export-counter-link');
+  const display = document.getElementById('export-counter-display');
   const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
   const host = location.hostname.toLowerCase();
   if (!['https:', 'http:'].includes(location.protocol) || localHosts.has(host) || host.endsWith('.localhost')) {
@@ -17,10 +17,6 @@
   const directory = location.pathname.replace(/\/index\.html$/i, '/').replace(/\/+$/, '');
   const identifier = host + directory + '/file-exports';
   const encoded = identifier.split('/').map(part => encodeURIComponent(part)).join('/');
-  link.href = 'https://hits.sh/' + encoded + '/';
-  link.hidden = false;
-
-  // Reading the statistics link does not increase the total.
   // Each badge load increases it once, so request badges only after exports.
   let updates = Promise.resolve();
   let latest = 0;
@@ -46,7 +42,10 @@
           status.textContent = failedUpdate
             ? 'Some export counts could not be confirmed'
             : 'Export count unavailable';
-          if (success) link.replaceChildren(image);
+          if (success) {
+            display.replaceChildren(image);
+            display.hidden = false;
+          }
         }
         resolve();
       }
