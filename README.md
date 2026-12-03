@@ -35,29 +35,39 @@ summary tables by mean or standard-deviation headers. A file can contain both
 table types. Unrecognized tables appear under Both. Files without a matching
 table are excluded from a specific selection and reported above the sheet.
 
-## Shared visit counter
+## Shared file export counter
 
-The top bar displays a shared total using [Hits](https://hits.sh/). It counts
-page openings and refreshes after this version is published. Switching between
-Combined sheet and Data options does not add a visit. The total is visible to
-all visitors and starts when this counter is first requested.
+The top bar tracks files exported using [Hits](https://hits.sh/).
+Each generated CSV, XLSX or TSV download adds one to the shared export total
+after the browser download is triggered. Exporting a combined sheet counts
+as one exported file. Importing files, opening or refreshing the app, and
+switching between app pages do not increase this counter.
 
-Upload usage.js along with the other app files. The counter automatically uses
-the deployed hostname and app directory as its identifier. Opening /repo/ and
-/repo/index.html uses the same counter. URL query strings and the app's
-navigation hash do not change the identifier. Moving to a different domain or
-directory starts a different counter. The counter shows total visits rather
-than unique people or completed imports. Previous visits cannot be recovered.
+The counter tracks download requests. A browser cannot confirm whether the
+user saves the file or cancels a download. Export failures before the download
+is triggered do not count.
 
-Hits receives a request for the counter badge, including its public site
-identifier. Imported lab files and spreadsheet contents are processed locally.
-The total depends on the external service, network access and browser blockers.
-The app displays Visits unavailable when the badge cannot load. The count is
-approximate and public. Automated traffic or repeat refreshes can increase it.
+Upload usage.js with the other files. No counter account or key is needed.
+The counter uses your published hostname and app directory plus /file-exports
+as its identifier, separate from any older visit counter. Opening /repo/
+and /repo/index.html uses the same counter. Query strings and page navigation
+hashes do not change the identifier. A different domain or directory starts
+a different counter.
 
-Local file previews and localhost development do not increment the shared count.
-Publish to your GitHub Pages address to activate it. Click the counter badge
-to open the provider's statistics page.
+On a fresh page, click View total to see the stored shared count. After an
+export, the numeric badge appears and updates for each additional exported
+file. Loading the badge only after exports prevents it from counting visits.
+Rapid exports are queued so each download triggers one badge request.
+
+Tracking starts when this version is published. Previous exports cannot be
+recovered. Local file previews and localhost development skip counting.
+
+Hits receives the public counter identifier in each badge request. Imported
+files and spreadsheet contents remain in the browser. Counts are approximate
+and depend on network access, service availability and browser blockers.
+The app displays a warning if an update fails and does not automatically retry,
+because a retry could double-count an export. Exports continue to work if the
+counter is unavailable.
 
 Provider documentation and policy:
 - https://github.com/silentsoft/hits

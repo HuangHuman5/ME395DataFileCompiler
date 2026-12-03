@@ -353,6 +353,7 @@ byId('export').addEventListener('click', () => {
   const type = format.value;
   const {headers, rows} = sheet;
   try {
+    if (!rows.length) throw new Error('Import data to export first.');
     const blob = type === 'xlsx'
       ? SheetData.xlsx(headers, rows, !selected)
       : new Blob([SheetData.delimited(headers, rows, type === 'tsv' ? '\t' : ',')],
@@ -364,6 +365,7 @@ byId('export').addEventListener('click', () => {
     link.download = base + '.' + type;
     document.body.append(link);
     link.click();
+    window.dispatchEvent(new Event('lab-file-exported'));
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     report('Exported ' + plural(rows.length, 'row') + ' as ' + type.toUpperCase() + '.');
