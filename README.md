@@ -34,3 +34,15 @@ It recognizes timed tables by their Time, Timestamp or Elapsed Time headers and
 summary tables by mean or standard-deviation headers. A file can contain both
 table types. Unrecognized tables appear under Both. Files without a matching
 table are excluded from a specific selection and reported above the sheet.
+
+## Google Drive
+
+Import from Drive and Save to Drive are available on both pages. Complete
+Google Drive setup in the app, or configure drive-config.js before publishing.
+Follow GOOGLE_DRIVE_SETUP.md for the required Google Cloud project, OAuth
+client, API key, project number and authorized GitHub Pages origin.
+
+Drive export creates a new CSV, XLSX or TSV file in My Drive using the current
+sheet. Google Sheets import reads its first sheet as CSV. The existing text
+importer handles lab files. Live account authorization requires your project
+configuration. Automated checks cover the API request and export handling.
