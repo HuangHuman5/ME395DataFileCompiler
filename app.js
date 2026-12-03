@@ -34,6 +34,7 @@ const number = new Intl.NumberFormat();
 const pathOrder = new Intl.Collator(undefined, {numeric: true});
 const files = [];
 let selected = null;
+let workspacePage = location.hash === '#data-options' ? 'data-options' : 'combined';
 let sheet = {headers: [], rows: []};
 let page = 0;
 let imports = Promise.resolve();
@@ -51,8 +52,10 @@ function report(message, error = false) {
 
 function renderSidebar() {
   byId('combined-count').textContent = number.format(files.reduce((total, file) => total + file.rows.length, 0));
-  byId('combined').classList.toggle('selected', !selected);
-  byId('combined').setAttribute('aria-pressed', String(!selected));
+  byId('combined').classList.toggle('selected', !selected && workspacePage === 'combined');
+  byId('combined').setAttribute('aria-pressed', String(!selected && workspacePage === 'combined'));
+  byId('data-options').classList.toggle('selected', !selected && workspacePage === 'data-options');
+  byId('data-options').setAttribute('aria-pressed', String(!selected && workspacePage === 'data-options'));
   byId('no-files').hidden = files.length > 0;
   fileList.replaceChildren();
 
@@ -68,7 +71,7 @@ function renderSidebar() {
     const label = document.createElement('span');
     label.textContent = file.name;
     open.append(label);
-    open.addEventListener('click', () => select(file));
+    open.addEventListener('click', () => navigate('combined', file));
 
     const remove = document.createElement('button');
     remove.type = 'button';
@@ -91,12 +94,23 @@ function renderSidebar() {
 function select(file) {
   selected = file;
   page = 0;
-  sheet = file ? {headers: file.columns.map(column => column.label), rows: file.rows} : SheetData.combined(files);
-  const title = file?.name ?? 'Combined sheet';
+  const active = file ? [file] : files;
+  const optionsPage = workspacePage === 'data-options' && !file;
+  const mode = optionsPage ? byId('data-kind').value : 'both';
+  byId('data-selection').hidden = !optionsPage;
+  const data = SheetData.selectedData(active, mode);
+  sheet = file ? {headers: data.headers.slice(1), rows: data.rows.map(row => row.slice(1))} : data;
+  const excluded = active.filter(item => !SheetData.selectedData([item], mode).rows.length).length;
+  byId('selection-info').textContent = excluded
+    ? plural(excluded, 'file') + ' with no matching data for this selection.'
+    : '';
+  byId('selection-info').hidden = !excluded;
+  const title = file?.name ?? (optionsPage ? 'Data options' : 'Combined sheet');
   byId('title').textContent = title;
   byId('crumb').textContent = title;
   byId('description').textContent = file
     ? 'Preview and export this file’s data table.'
+    : optionsPage ? 'Choose recorded data to preview and export from your imported files.'
     : files.length ? plural(files.length, 'file') + ' in import order.' : 'Import lab files and combine their rows into a single sheet.';
   byId('metadata').hidden = !file?.metadata.length;
   byId('metadata').open = false;
@@ -156,7 +170,7 @@ function renderGrid() {
     }
     const overlay = document.createElement('div');
     overlay.className = 'empty-message';
-    overlay.innerHTML = '<div><span>' + icon('table') + '</span><strong>No data imported</strong><p>Choose files to start your sheet.</p></div>';
+    overlay.innerHTML = '<div><span>' + icon('table') + '</span><strong>No matching data</strong><p>Import files or change the data selection.</p></div>';
     const wrapper = document.createElement('div');
     wrapper.className = 'empty-wrap';
     wrapper.append(overlay);
@@ -289,7 +303,27 @@ dropzone.addEventListener('drop', event => {
   importDrop(event.dataTransfer);
 });
 
-byId('combined').addEventListener('click', () => select(null));
+function navigate(destination, file = null) {
+  workspacePage = destination;
+  // Store navigation in the URL while keeping the imported workspace in memory.
+  history.pushState(null, '', '#' + destination);
+  select(file);
+  report('');
+}
+
+window.addEventListener('popstate', () => {
+  workspacePage = location.hash === '#data-options' ? 'data-options' : 'combined';
+  select(null);
+  report('');
+});
+window.addEventListener('hashchange', () => {
+  workspacePage = location.hash === '#data-options' ? 'data-options' : 'combined';
+  select(null);
+  report('');
+});
+byId('combined').addEventListener('click', () => navigate('combined'));
+byId('data-options').addEventListener('click', () => navigate('data-options'));
+byId('data-kind').addEventListener('change', () => select(selected));
 byId('prev').addEventListener('click', () => { page--; renderGrid(); });
 byId('next').addEventListener('click', () => { page++; renderGrid(); });
 size.addEventListener('change', () => { page = 0; renderGrid(); });
@@ -325,7 +359,7 @@ byId('export').addEventListener('click', () => {
         {type: type === 'tsv' ? 'text/tab-separated-values;charset=utf-8' : 'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const base = selected ? selected.name.split('/').at(-1).replace(/[\\:*?"<>|\u0000-\u001f]/g, '_') : 'combined-data';
+    const base = selected ? selected.name.split('/').at(-1).replace(/[\\:*?"<>|\u0000-\u001f]/g, '_') : workspacePage === 'data-options' ? 'selected-data-' + byId('data-kind').value : 'combined-data';
     link.href = url;
     link.download = base + '.' + type;
     document.body.append(link);

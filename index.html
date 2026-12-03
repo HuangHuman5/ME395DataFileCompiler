@@ -19,6 +19,7 @@
     <div class="side-content">
       <div class="side-label">WORKSPACE</div>
       <button class="side-item selected" id="combined" type="button"><span data-icon="layers" aria-hidden="true"></span><span>Combined sheet</span><span class="side-count" id="combined-count">0</span></button>
+      <button class="side-item" id="data-options" type="button"><span data-icon="table" aria-hidden="true"></span><span>Data options</span></button>
       <div class="side-label files-label">IMPORTED FILES<button type="button" class="side-add" id="side-import" aria-label="Import files"><span data-icon="plus" aria-hidden="true"></span></button></div>
       <p id="no-files">Imported files appear here.</p>
       <ul id="file-list" class="file-list"></ul>
@@ -47,6 +48,16 @@
       </div>
       <div id="status" class="status" role="status" aria-live="polite" hidden></div>
       <details id="metadata" class="metadata" hidden><summary>File metadata</summary><pre id="metadata-text"></pre></details>
+      <div class="data-selection" id="data-selection" hidden>
+        <label for="data-kind">Data to include</label>
+        <select id="data-kind">
+          <option value="both">Both</option>
+          <option value="timed">Timed data points only</option>
+          <option value="summary">Mean / standard deviation only</option>
+        </select>
+        <p>Uses values recorded in the files. Applies to the preview and all exports.</p>
+      </div>
+      <p id="selection-info" class="sheet-note" role="status" aria-live="polite"></p>
       <section class="sheet" aria-label="Spreadsheet preview">
         <div class="sheet-toolbar">
           <div class="sheet-heading"><span data-icon="table" aria-hidden="true"></span><div><h2>Sheet preview</h2><p id="sheet-count">0 rows · 0 columns</p></div></div>

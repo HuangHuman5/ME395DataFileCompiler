@@ -18,3 +18,19 @@ The app consists of static files and uses relative asset paths, so it works
 at a GitHub Pages project URL. It requires no build, API keys, or server.
 
 See the [GitHub Pages publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
+## Choose which recorded data to include
+
+Open Data options in the sidebar, then use Data to include above the preview
+to select Both, Timed data points only, or Mean / standard deviation only.
+This page has its own preview and CSV, XLSX and TSV exports. Combined sheet
+always shows all imported data. Both pages share the same imported files.
+Switching pages keeps the chosen data option. Reloading the app starts a new
+workspace, so import your files again after a reload.
+
+The app reads values already recorded in the files. Summary tables can include
+Mean, Std. Dev. and Std. Dev. of Mean. It does not calculate summary statistics.
+It recognizes timed tables by their Time, Timestamp or Elapsed Time headers and
+summary tables by mean or standard-deviation headers. A file can contain both
+table types. Unrecognized tables appear under Both. Files without a matching
+table are excluded from a specific selection and reported above the sheet.

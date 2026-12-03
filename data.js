@@ -62,21 +62,35 @@ const SheetData = (() => {
     return records;
   }
 
-  function findTable(records, delimiter) {
-    const instrumentHeader = records.findIndex(row => delimiter === '\t' && (
-      (row[0] === 'Time (s)' && row.includes('Tachometer (V)')) ||
-      (row[0] === 'Channel' && row.includes('Std. Dev. of Mean'))
-    ));
-    if (instrumentHeader >= 0) return {index: instrumentHeader, score: Infinity};
+  function tableKind(header) {
+    const labels = header.map(value => value.toLowerCase().replace(/[^a-z0-9]/g, ''));
+    if (labels.some(value => /^(time|timestamp|elapsedtime)(s|sec|seconds|ms|min|minutes)?$/.test(value))) return 'timed';
+    if (labels.some(value => /^(mean|average|std|stddev|standarddeviation|stddevofmean|sem)$/.test(value))) return 'summary';
+    return 'other';
+  }
 
+  function findTable(records) {
+    const recognized = records.findIndex(row => row.length > 1 && tableKind(row) !== 'other');
+    if (recognized >= 0) return {index: recognized, score: Infinity};
     const index = records.findIndex((row, i) => row.length > 1 &&
       records[i + 1]?.length === row.length && row.some(Boolean) && records[i + 1].some(Boolean));
     if (index < 0) return null;
-
     const width = records[index].length;
     let end = index + 1;
-    while (end < records.length && (records[end].length === width || !records[end].some(Boolean))) end++;
+    while (end < records.length && records[end].length === width) end++;
     return {index, score: (end - index) * width};
+  }
+
+  function makeTable(header, rows, kind) {
+    const headerless = header.some(isNumber) && header.every(value => value === '' || isNumber(value));
+    const seen = new Map();
+    const columns = header.map((value, i) => {
+      const label = (headerless ? '' : value.trim()) || `Column ${i + 1}`;
+      const occurrence = (seen.get(label) ?? 0) + 1;
+      seen.set(label, occurrence);
+      return {key: JSON.stringify([label, occurrence]), label: occurrence === 1 ? label : `${label} (${occurrence})`};
+    });
+    return {columns, rows: headerless ? [header, ...rows] : rows, kind};
   }
 
   function parse(name, contents) {
@@ -89,7 +103,7 @@ const SheetData = (() => {
     for (const delimiter of ['\t', ',']) {
       try {
         const records = splitRecords(text, delimiter);
-        const match = findTable(records, delimiter);
+        const match = findTable(records);
         if (match) options.push({records, delimiter, ...match});
       } catch (error) {
         parseError = error;
@@ -97,23 +111,42 @@ const SheetData = (() => {
     }
     options.sort((left, right) => right.score - left.score);
     if (!options.length) throw parseError ?? new Error('Could not find a tab- or comma-delimited table.');
-
     const {records, delimiter, index} = options[0];
-    const header = records[index];
-    const headerless = header.some(isNumber) && header.every(value => value === '' || isNumber(value));
-    const seen = new Map();
-    const columns = header.map((value, i) => {
-      const label = (headerless ? '' : value.trim()) || `Column ${i + 1}`;
-      const occurrence = (seen.get(label) ?? 0) + 1;
-      seen.set(label, occurrence);
-      return {key: JSON.stringify([label, occurrence]), label: occurrence === 1 ? label : `${label} (${occurrence})`};
-    });
-    const rows = records.slice(index + (headerless ? 0 : 1)).filter(row => row.some(Boolean));
-    if (!rows.length) throw new Error('The table contains no data rows.');
-    const extra = rows.findIndex(row => row.length > columns.length);
-    if (extra >= 0) throw new Error(`Data row ${extra + 1} has more fields than the header.`);
+    const tables = [];
+    const metadata = records.slice(0, index).map(row => row.join(delimiter));
+    let cursor = index;
+    while (cursor < records.length) {
+      const header = records[cursor++];
+      const kind = tableKind(header);
+      const rows = [];
+      while (cursor < records.length) {
+        const row = records[cursor];
+        if (row.length > 1 && tableKind(row) !== 'other') break;
+        if (row.length !== header.length) break;
+        cursor++;
+        if (row.some(Boolean)) rows.push(row);
+      }
+      const table = makeTable(header, rows, kind);
+      if (table.rows.length) tables.push(table);
+      // Preserve text between tables as file metadata.
+      while (cursor < records.length && tableKind(records[cursor]) === 'other') {
+        metadata.push(records[cursor++].join(delimiter));
+      }
+    }
+    if (!tables.length) throw new Error('The table contains no data rows.');
+    const merged = combined(tables.map(table => ({...table, name})));
+    return {name, tables, columns: merged.headers.slice(1).map(label => ({key: JSON.stringify([label, 1]), label})),
+      rows: merged.rows.map(row => row.slice(1)), metadata};
+  }
 
-    return {name, columns, rows, metadata: records.slice(0, index).map(row => row.join(delimiter))};
+  function selectedData(files, mode = 'both') {
+    const tables = [];
+    for (const file of files) {
+      for (const table of file.tables ?? [{columns: file.columns, rows: file.rows, kind: tableKind(file.columns.map(column => column.label))}]) {
+        if (mode === 'both' || table.kind === mode) tables.push({...table, name: file.name});
+      }
+    }
+    return combined(tables);
   }
 
   function combined(files) {
@@ -259,5 +292,5 @@ const SheetData = (() => {
     return new Blob([...local, ...central, end.buffer], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   }
 
-  return {decode, parse, combined, delimited, xlsx, isNumber, columnName};
+  return {decode, parse, combined, selectedData, delimited, xlsx, isNumber, columnName};
 })();
