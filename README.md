@@ -47,7 +47,7 @@ The counter tracks download requests. A browser cannot confirm whether the
 user saves the file or cancels a download. Export failures before the download
 is triggered do not count.
 
-Upload usage.js with the other files. No counter account or key is needed.
+Upload export-counter.js with the other files. No counter account or key is needed.
 The counter uses your published hostname and app directory plus /file-exports
 as its identifier, separate from any older visit counter. Opening /repo/
 and /repo/index.html uses the same counter. Query strings and page navigation
@@ -72,3 +72,15 @@ counter is unavailable.
 Provider documentation and policy:
 - https://github.com/silentsoft/hits
 - https://hits.sh/privacy/
+
+## Update from an earlier tracker version
+
+Replace index.html, app.js, styles.css and export-counter.js with this package's
+files. Delete the obsolete usage.js file from your repository. Refresh the
+published app with Ctrl+Shift+R (Cmd+Shift+R on macOS). The new export counter
+uses distinct element IDs and a new script filename, so older cached tracker
+code cannot initialize against its elements.
+
+The shared counter increases only for file download starts. It uses the same
+/file-exports identifier as the previous export-counter package, retaining that
+shared export total at the same published address.

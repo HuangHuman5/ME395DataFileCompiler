@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Import lab data, combine runs, and export spreadsheets.">
 <title>Lab Data Sheet</title>
-<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./styles.css?v=exports-only-1">
 <script src="./data.js" defer></script>
-<script src="./app.js" defer></script>
-<script src="./usage.js" defer></script>
+<script src="./app.js?v=exports-only-1" defer></script>
+<script src="./export-counter.js" defer></script>
 </head>
 <body>
 <div class="app">
@@ -31,9 +31,9 @@
     <header class="topbar">
       <div class="breadcrumb"><span data-icon="folder" aria-hidden="true"></span><span>Workspace</span><span class="crumb-divider">/</span><strong id="crumb">Combined sheet</strong></div>
       <div class="topbar-actions">
-        <div class="usage-tracker" id="usage-tracker" title="Shared total of file exports started since export tracking was added.">
-          <span id="usage-status" role="status" aria-live="polite">Shared file exports</span>
-          <a id="usage-link" target="_blank" rel="noopener noreferrer" aria-label="View the shared file export total on Hits" hidden>
+        <div class="export-counter" id="export-counter" title="Shared total of file exports started since export tracking was added.">
+          <span id="export-counter-status" role="status" aria-live="polite">Files exported</span>
+          <a id="export-counter-link" target="_blank" rel="noopener noreferrer" aria-label="View the shared file export total on Hits" hidden>
             View total
           </a>
         </div>
